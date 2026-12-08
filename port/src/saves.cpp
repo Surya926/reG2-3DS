@@ -24,6 +24,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #endif
+#if defined(__3DS__)
+// libctru's (3ds/archive.h): the SD card's stat leaves the times at 0.
+extern "C" int archive_getmtime(const char* pName, unsigned long long* pTime);
+#endif
 
 #if defined(GTA2_PORT_SDL)
 #include <SDL3/SDL_log.h>
@@ -346,12 +350,17 @@ long long FileStamp(const char_type* pFileName)
     {
         return -1;
     }
+#if defined(__3DS__)
+    unsigned long long seconds = 0;
+    return archive_getmtime(path, &seconds) == 0 ? static_cast<long long>(seconds) * 10000000ll : 0;
+#else
 #if defined(__APPLE__)
     const struct timespec& time = st.st_mtimespec;
 #else
     const struct timespec& time = st.st_mtim;
 #endif
     return static_cast<long long>(time.tv_sec) * 10000000ll + time.tv_nsec / 100;
+#endif
 #endif
 }
 
