@@ -858,16 +858,12 @@ void port_UpdatePad()
     };
     sMenuBlocked = sMenuBlocked && (anyDown() || sKeyDown[DIK_W] || sKeyDown[DIK_S] || sKeyDown[DIK_A] || sKeyDown[DIK_D]);
     const bool quitShown = inGame && port_QuitMessageShown();
-    // Back in game from the pause menu or the quit message: the button that closed it stays out of the game
-    // until released.
-    static bool sWasQuitShown;
-    static bool sGameBlocked;
-    sGameBlocked = sGameBlocked || (sWasQuitShown && !quitShown);
-    sWasQuitShown = quitShown;
-    sGameBlocked = sGameBlocked && anyDown();
+    const bool gameListens = inGame && !quitShown;
     const int twin = inGame && !quitShown ? port_TwinStick() : 0;
     const bool console = Console();
     const bool accel = console ? Button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) : CodeDown(11);
+    // RT both accelerates and, on foot in TWIN STICK, fires: held from a car or while getting in one, it stays the
+    // accelerator until released, so the player doesn't shoot as he gets in or out.
     sAccelHeld = accel && (sAccelHeld || port_Driving() || port_EnteringCar());
     // The vehicle's triggers, unless FORWARD or BACKWARD has a pad input of the player's choice.
     const bool car = inGame && !quitShown && port_Driving() && port_GetPadBinding(0) == kPadUp && port_GetPadBinding(1) == kPadDown;
@@ -904,19 +900,24 @@ void port_UpdatePad()
         const bool down = !move &&
             (console ? ConsoleDown(i, port_Driving(), twin, port_DrivingRoofGun(), dpad)
                      : pad || AltDown(i) || (twin == 1 && i == 4 && CodeDown(11) && !sAccelHeld) || (rbFires && i == 4 && CodeDown(5)));
-        Press(i, inGame && !quitShown && !sGameBlocked && down);
+        // A press begun in a menu, as the A that closes it, is the menu's: its control waits for the next one.
+        static bool sMenuPress[kNumControls];
+        sMenuPress[i] = down && (!gameListens || sMenuPress[i]);
+        Press(i, down && !sMenuPress[i]);
     }
+    // The press a control waits for is that control's, not the pause menu's.
+    const bool menuTaps = quitShown && !port_MenuCapturing();
     if (inGame)
     {
         if (start && !sPrevStart)
         {
             Tap(DIK_ESCAPE);
         }
-        if (quitShown && a && !sPrevA)
+        if (menuTaps && a && !sPrevA)
         {
             Tap(DIK_RETURN);
         }
-        if (quitShown && b && !sPrevB)
+        if (menuTaps && b && !sPrevB)
         {
             Tap(DIK_ESCAPE);
         }
@@ -932,7 +933,7 @@ void port_UpdatePad()
         for (int d = 0; d < 6; d++)
         {
             const bool down = CodeDown(dirs[d]);
-            if (quitShown && down && !sPrevDir[d])
+            if (menuTaps && down && !sPrevDir[d])
             {
                 Tap(keys[d]);
             }

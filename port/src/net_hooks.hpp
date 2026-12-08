@@ -170,6 +170,7 @@ PORT_NET(bool (*gPortScriptCommandRuns)(u16 type), nullptr);
 PORT_NET(void (*gPortFrontendSetup)(Frontend* pFrontend), nullptr);
 PORT_NET(bool (*gPortFrontendInput)(Frontend* pFrontend), nullptr);
 PORT_NET(void (*gPortFrontendDraw)(Frontend* pFrontend), nullptr);
+PORT_NET(void (*gPortFrontendScreen)(Frontend* pFrontend), nullptr); // the picture beside its pages (Frontend::UpdateMenuScreen)
 // winmain.cpp, a network game over: the frontend page to go back to (a client that left), or -1 (the game's own)
 PORT_NET(int (*gPortLeaveNetworkGame)(), nullptr);
 PORT_NET(void (*gPortDrawOverlay)(), nullptr); // drawn last in Game::Draw; NULL unless the netcode draws over the frame
