@@ -101,13 +101,9 @@ const wchar_t* const kTitles[kNumPages] = {L"OPTIONS", L"GAME", L"GRAPHICS", L"D
 const s32 kScoresControl = 12;
 const s32 kPreviousStationControl = 13;
 const s32 kNumControls = 15;
-// The page's order. SPECIAL 3 does nothing in the game: it keeps its bindings but is not shown. The DirectX build has no
-// network game, so no SCORES.
-const s32 kShownControls[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14,
-#if defined(GTA2_PORT_SDL)
-                              kScoresControl
-#endif
-};
+// The page's order. SPECIAL 3 does nothing in the game: it keeps its bindings but is not shown. reG2 3DS has no network
+// game (no SCORES) and keeps the stations on F1 and F2 (the 3DS's SELECT), so neither is shown.
+const s32 kShownControls[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
 const s32 kNumShownControls = GTA2_COUNTOF_S(kShownControls);
 // As compat/src/pad.cpp's
 const s32 kDefaultControls[kNumControls] = {DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT, DIK_LCONTROL, DIK_RETURN, DIK_SPACE, DIK_Z,

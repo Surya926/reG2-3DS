@@ -493,6 +493,10 @@ bool port_MouseMode()
 
 int port_GetPadBinding(int control)
 {
+    if (control < 0 || control >= kNumControls)
+    {
+        return 0;
+    }
     if (!sPadRead)
     {
         if (!sMigrated)
@@ -512,6 +516,10 @@ int port_GetPadBinding(int control)
 
 void port_SetPadBinding(int control, int code)
 {
+    if (control < 0 || control >= kNumControls)
+    {
+        return;
+    }
     port_GetPadBinding(control);
     sPad[control] = code;
     WriteControl("pad_%d", control, static_cast<DWORD>(code));
@@ -519,11 +527,19 @@ void port_SetPadBinding(int control, int code)
 
 int port_DefaultPadBinding(int control)
 {
+    if (control < 0 || control >= kNumControls)
+    {
+        return 0;
+    }
     return kDefaultPad[control];
 }
 
 int port_GetAltBinding(int control)
 {
+    if (control < 0 || control >= kNumControls)
+    {
+        return 0;
+    }
     if (!sAltRead)
     {
         sAltRead = true;
@@ -552,6 +568,10 @@ int port_GetAltBinding(int control)
 
 void port_SetAltBinding(int control, int code)
 {
+    if (control < 0 || control >= kNumControls)
+    {
+        return;
+    }
     port_GetAltBinding(control);
     sAlt[control] = code;
     WriteControl("alt_%d", control, static_cast<DWORD>(code));
@@ -559,6 +579,10 @@ void port_SetAltBinding(int control, int code)
 
 int port_DefaultAltBinding(int control)
 {
+    if (control < 0 || control >= kNumControls)
+    {
+        return 0;
+    }
     return kDefaultAlt[control];
 }
 
