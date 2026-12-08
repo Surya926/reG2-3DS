@@ -24,8 +24,11 @@ list(REMOVE_ITEM lib_src Source/ImGuiDebug.cpp)
 list(TRANSFORM lib_src PREPEND ${ROOT}/)
 
 # Everything the Linux build takes from port/, except the OpenGL renderer and the first-start setup.
-file(GLOB port_src CONFIGURE_DEPENDS ${PORT}/src/*.cpp ${PORT}/compat/src/*.cpp ${PORT}/renderer/*.cpp)
-list(FILTER port_src EXCLUDE REGEX "/renderer/(gl_[a-z_]+|sdl_gl_context)\\.cpp$")
+file(GLOB port_src CONFIGURE_DEPENDS ${PORT}/src/*.cpp ${PORT}/src/rand/*.cpp ${PORT}/src/pool/*.cpp ${PORT}/compat/src/*.cpp
+    ${PORT}/renderer/*.cpp ${PORT}/net/core/crc32.cpp)
+list(FILTER port_src EXCLUDE REGEX "/renderer/(gl_[a-z_]+|sdl_gl_context|haze)\\.cpp$")
+# PC only: Android's touch controls, the Windows crash report; the movies use Source/3rdParty/bink.cpp's stubs.
+list(FILTER port_src EXCLUDE REGEX "/(touch_controls|crash_win32|compat/src/bink)\\.cpp$")
 file(GLOB ctr_src CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/*.cpp)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -59,7 +62,7 @@ set(minimap_assets ${PORT}/docs/minimap/assets)
 set(minimap_png Frame=${minimap_assets}/frames/J_police_scanner/frame_1x.png
     LampGang=${minimap_assets}/frames/J_police_scanner/lamp_gang_1x.png
     LampHostile=${minimap_assets}/frames/J_police_scanner/lamp_hostile_1x.png
-    Arrow=${minimap_assets}/markers/player_arrow_1x.png)
+    Arrow=${PORT}/resources/minimap/player_arrow_1x.png)
 string(REGEX REPLACE "[A-Za-z]+=" "" minimap_png_files "${minimap_png}")
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/minimap_assets.h
     COMMAND python3 ${CMAKE_CURRENT_LIST_DIR}/embed_png.py ${CMAKE_CURRENT_BINARY_DIR}/minimap_assets.h ${minimap_png}
@@ -68,6 +71,12 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/minimap_assets.h
 add_executable(gta2 ${lib_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp ${ROOT}/Source/3rdParty/bink.cpp
     ${port_src} ${ctr_src} ${shbin}.o ${map_shbin}.o ${CMAKE_CURRENT_BINARY_DIR}/minimap_assets.h)
 set_target_properties(gta2 PROPERTIES SUFFIX .elf)
+# The git commit for the log (port/src/build_id.cpp), looked up at every build; GTA2_COMMIT where git can't see the tree.
+set(GTA2_COMMIT "$ENV{GTA2_COMMIT}" CACHE STRING "The git commit when git can't find it")
+add_custom_target(reg2_commit BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/reg2_commit.h
+    COMMAND ${CMAKE_COMMAND} -DSRC=${ROOT} -DOUT=${CMAKE_CURRENT_BINARY_DIR}/reg2_commit.h -DFALLBACK=${GTA2_COMMIT}
+        -P ${PORT}/git_commit.cmake)
+add_dependencies(gta2 reg2_commit)
 set_source_files_properties(${PORT}/compat/src/miles.cpp ${PORT}/compat/src/miles3d.cpp PROPERTIES COMPILE_DEFINITIONS BUILD_MSS)
 set_source_files_properties(${ROOT}/Source/3rdParty/bink.cpp PROPERTIES COMPILE_DEFINITIONS BUILD_BINK)
 # Console test builds: extra flags for the renderer, and for it with the per-frame game code (cars' physics,
