@@ -59,6 +59,10 @@ The game itself plays like the original. The changes are about the screens and t
 
 Off unless you turn them on: SHOW FPS, and FRAME LIMIT 60 (New 3DS only).
 
+On from the first start, and changeable in OPTIONS > GAME: AUTOSAVE, RETRY JOBS and FRENZY RESPAWN. The 3DS
+keeps the original's look: the PC version's graphics effects (shadows, smoke, bloom and the like) are not
+there, so there is no CLASSIC or ENHANCED style to choose.
+
 ![Explosions at night](docs/images/3ds_explosions.png) ![Pause map](docs/images/3ds_pause_map.png)
 
 ## Controls

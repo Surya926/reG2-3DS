@@ -20,9 +20,15 @@
 
 // No std::wstring: with -fshort-wchar its traits would call the C library's 4-byte wide functions.
 
+// The 3DS has no style to choose: its defaults (settings.cpp's ScreenDefault) hold ENHANCED's gameplay settings and
+// its renderer draws the original's look.
+#if defined(GTA2_PORT_SDL) && !defined(__3DS__)
+#define PORT_WELCOME 1
+#endif
+
 EXTERN_GLOBAL(SoundObject, snd1);
 
-#if defined(GTA2_PORT_SDL)
+#if defined(PORT_WELCOME)
 int port_SetFrameWidth(bool wide);
 bool port_TakeMouse(float* pX, float* pY, int* pLeft, int* pRight, int* pWheel);
 void port_DrawPicture(s32 slot, s32 width, s32 height, const u32* pRgba, const f32* pXyuv, const u32* pColours, s32 count, bool nearest);
@@ -44,7 +50,7 @@ enum State
 State sState;
 PortSettings::Style sSelected;
 
-#if defined(GTA2_PORT_SDL)
+#if defined(PORT_WELCOME)
 // Screenshots of each style, cropped to what the widest screens show of them and scaled to 540 lines, and the
 // logo.
 const unsigned char kClassicPng[] = {
@@ -259,7 +265,7 @@ f32 Text(const wchar_t* pText, f32 x, f32 y, s16 font, f32 scale, s32 align, f32
     return width * scale;
 }
 
-#if defined(GTA2_PORT_SDL)
+#if defined(PORT_WELCOME)
 void DrawTexts()
 {
     const f32 scale = FontScale();
@@ -269,17 +275,9 @@ void DrawTexts()
     // Each style's name, underlined when selected, then what it is; each within its half.
     const f32 half = box * 0.45f;
     const PortSettings::Style styles[2] = {PortSettings::kClassicStyle, PortSettings::kEnhancedStyle};
-#if defined(__3DS__)
-    // No shadows in citro3d's renderer; MODERN walks the circle pad's way, the New 3DS's C-stick aims too.
-    const wchar_t* const kLines[2][4] = {
-        {L"THE GAME AS IT WAS IN 1999", NULL, NULL, NULL},
-        {L"LIGHT EFFECTS", L"DAY AND NIGHT CYCLE",
-         PortPlatform::Has(PortPlatform::kTwinStick) ? L"TWIN STICK CONTROLS" : L"MODERN CONTROLS", L"AUTOSAVE AND JOB RETRY"}};
-#else
     const wchar_t* const kLines[2][4] = {
         {L"THE GAME AS IT WAS IN 1999", NULL, NULL, NULL},
         {L"REFINED LIGHTS AND SHADOWS", L"DAY AND NIGHT CYCLE", L"TWIN STICK CONTROLS", L"AUTOSAVE AND JOB RETRY"}};
-#endif
     for (s32 i = 0; i < 2; i++)
     {
         const bool selected = sSelected == styles[i];
@@ -299,26 +297,20 @@ void DrawTexts()
     }
 
     // ALWAYS INCLUDED, then what both have, apart by red diamonds; smaller if the row is too wide.
-#if defined(__3DS__)
-    // One resolution, and 30 frames a second in CLASSIC.
-    const wchar_t* const kShared[] = {L"ALWAYS INCLUDED", L"WIDESCREEN", L"TOUCH SCREEN MAP"};
-#else
-    const wchar_t* const kShared[] = {L"ALWAYS INCLUDED", L"WIDESCREEN", L"HD RESOLUTIONS", L"SMOOTH 60+ FPS"};
-#endif
-    const s32 kNumShared = sizeof(kShared) / sizeof(kShared[0]);
+    const wchar_t* const kShared[4] = {L"ALWAYS INCLUDED", L"WIDESCREEN", L"HD RESOLUTIONS", L"SMOOTH 60+ FPS"};
     f32 gap = 28 * Scale();
-    f32 total = gap * (kNumShared - 1);
-    for (s32 i = 0; i < kNumShared; i++)
+    f32 total = gap * 3;
+    for (s32 i = 0; i < 4; i++)
     {
         total += Width(Translate(kShared[i]), i ? gFrontendFont7 : gFrontendFont6) * scale;
     }
     const f32 fit = fminf(box * 0.96f / total, 1.0f);
     gap *= fit;
     f32 x = sWidth / 2 - total * fit / 2;
-    for (s32 i = 0; i < kNumShared; i++)
+    for (s32 i = 0; i < 4; i++)
     {
         x += Text(Translate(kShared[i]), x, 403, i ? gFrontendFont7 : gFrontendFont6, scale * fit, -1);
-        if (i && i < kNumShared - 1)
+        if (i && i < 3)
         {
             const f32 r = 3.2f * Scale();
             const f32 cx = x + gap / 2;
@@ -396,7 +388,7 @@ void Close()
 
 bool Update(Frontend* pFrontend)
 {
-#if defined(GTA2_PORT_SDL)
+#if defined(PORT_WELCOME)
     if (sState == kNotChecked)
     {
         sState = kDone;
@@ -472,7 +464,7 @@ bool Update(Frontend* pFrontend)
 
 bool Draw()
 {
-#if defined(GTA2_PORT_SDL)
+#if defined(PORT_WELCOME)
     if (sState != kShown)
     {
         return false;
