@@ -10,6 +10,10 @@
 #include <map>
 #include <string>
 #include <vector>
+#ifdef __3DS__
+// libctru's, from <3ds.h>, whose types clash with windows.h's.
+extern "C" int APT_CheckNew3DS(bool* out);
+#endif
 
 #undef fopen
 
@@ -160,21 +164,26 @@ bool SetDefaults()
 }
 
 // The intro on, once per profile (port_movie_default), as soon as the game has it; do_play_movie = 0
-// set afterwards stays. Always off on the 3DS, which plays no movies: its BinkOpen fails, a fatal error.
-// True if it changed the settings.
+// set afterwards stays. True if it changed the settings.
 bool EnableMovieOnce()
 {
     Key& screen = GetKey("HKLM\\SOFTWARE\\DMA Design Ltd\\GTA2\\Screen");
 #ifdef __3DS__
-    const auto it = screen.mValues.find("do_play_movie");
-    const DWORD off = 0;
-    if (it != screen.mValues.end() && it->second.second.mData.size() == 4 && !memcmp(it->second.second.mData.data(), &off, 4))
+    // Off on the Old 3DS, whose CPU decodes a frame of the 640x480 intro in 47 ms on average, up to the 67 of a frame.
+    bool isNew = false;
+    APT_CheckNew3DS(&isNew);
+    if (!isNew)
     {
-        return false;
+        const auto it = screen.mValues.find("do_play_movie");
+        const DWORD off = 0;
+        if (it != screen.mValues.end() && it->second.second.mData.size() == 4 && !memcmp(it->second.second.mData.data(), &off, 4))
+        {
+            return false;
+        }
+        SetValue(screen, "do_play_movie", REG_DWORD, &off, 4);
+        return true;
     }
-    SetValue(screen, "do_play_movie", REG_DWORD, &off, 4);
-    return true;
-#else
+#endif
     if (screen.mValues.count("port_movie_default") || GetFileAttributesA("data\\Movie\\intro.bik") == INVALID_FILE_ATTRIBUTES)
     {
         return false;
@@ -183,7 +192,6 @@ bool EnableMovieOnce()
     SetValue(screen, "do_play_movie", REG_DWORD, &on, 4);
     SetValue(screen, "port_movie_default", REG_DWORD, &on, 4);
     return true;
-#endif
 }
 
 // Unless the stored language has its data\<code>.gxt: the system's first one there, else English, else

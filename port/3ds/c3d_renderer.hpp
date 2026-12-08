@@ -51,8 +51,8 @@ class C3DRenderer : public IRenderer
     s32 MaxSamples() const { return 0; }
     // citro3d keeps its textures: nothing to restore after a context loss.
     void RestoreTextures() {}
-    // A movie frame alone, in place of a game frame (VidSystem::ShowImage).
-    void PresentImage(const u8*, s32, s32, s32, s32) {}
+    // A movie frame alone, in place of a game frame (VidSystem::ShowImage): RGBA rows, fitted in the logical frame.
+    void PresentImage(const u8* pRgba, s32 width, s32 height, s32 drawableW, s32 drawableH);
     void ReadPresented(std::vector<u8>& out, s32 drawableW, s32 drawableH) { out.assign((size_t)drawableW * drawableH * 4, 0); }
 
     RTexture* CreateTexture() override;

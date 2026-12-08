@@ -27,8 +27,8 @@ list(TRANSFORM lib_src PREPEND ${ROOT}/)
 file(GLOB port_src CONFIGURE_DEPENDS ${PORT}/src/*.cpp ${PORT}/src/rand/*.cpp ${PORT}/src/pool/*.cpp ${PORT}/compat/src/*.cpp
     ${PORT}/renderer/*.cpp ${PORT}/net/core/crc32.cpp)
 list(FILTER port_src EXCLUDE REGEX "/renderer/(gl_[a-z_]+|sdl_gl_context|haze)\\.cpp$")
-# PC only: Android's touch controls, the Windows crash report; the movies use Source/3rdParty/bink.cpp's stubs.
-list(FILTER port_src EXCLUDE REGEX "/(touch_controls|crash_win32|compat/src/bink)\\.cpp$")
+# PC only: Android's touch controls, the Windows crash report.
+list(FILTER port_src EXCLUDE REGEX "/(touch_controls|crash_win32)\\.cpp$")
 file(GLOB ctr_src CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/*.cpp)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -68,7 +68,13 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/minimap_assets.h
     COMMAND python3 ${CMAKE_CURRENT_LIST_DIR}/embed_png.py ${CMAKE_CURRENT_BINARY_DIR}/minimap_assets.h ${minimap_png}
     DEPENDS ${CMAKE_CURRENT_LIST_DIR}/embed_png.py ${minimap_png_files} VERBATIM)
 
-add_executable(gta2 ${lib_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp ${ROOT}/Source/3rdParty/bink.cpp
+# The Bink 1 decoder for the movies, as in port/CMakeLists.txt; objects, as devkitARM's ar indexes no LTO bitcode.
+file(GLOB libbink_src ${PORT}/3rdParty/libbink/*.c)
+add_library(bink OBJECT ${libbink_src})
+set_target_properties(bink PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
+target_compile_options(bink PRIVATE -w)
+
+add_executable(gta2 ${lib_src} ${ROOT}/test.cpp ${ROOT}/StdAfx.cpp
     ${port_src} ${ctr_src} ${shbin}.o ${map_shbin}.o ${CMAKE_CURRENT_BINARY_DIR}/minimap_assets.h)
 set_target_properties(gta2 PROPERTIES SUFFIX .elf)
 # The git commit for the log (port/src/build_id.cpp), looked up at every build; GTA2_COMMIT where git can't see the tree.
@@ -78,7 +84,7 @@ add_custom_target(reg2_commit BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/reg2_commit
         -P ${PORT}/git_commit.cmake)
 add_dependencies(gta2 reg2_commit)
 set_source_files_properties(${PORT}/compat/src/miles.cpp ${PORT}/compat/src/miles3d.cpp PROPERTIES COMPILE_DEFINITIONS BUILD_MSS)
-set_source_files_properties(${ROOT}/Source/3rdParty/bink.cpp PROPERTIES COMPILE_DEFINITIONS BUILD_BINK)
+set_source_files_properties(${PORT}/compat/src/bink.cpp PROPERTIES COMPILE_DEFINITIONS BUILD_BINK)
 # Console test builds: extra flags for the renderer, and for it with the per-frame game code (cars' physics,
 # sprites, map), e.g. -O2 in a MinSizeRel build. Full LTO keeps each function's optsize from its own file.
 set(GTA2_3DS_FLAGS "" CACHE STRING "Extra compile flags for every file")
@@ -135,7 +141,7 @@ if(OPENDSP_DIR)
     # Its BSD-2 terms: the notice goes with the binary.
     configure_file(${OPENDSP_DIR}/LICENSE LICENSE.OpenDSP.txt COPYONLY)
 endif()
-target_link_libraries(gta2 PRIVATE SDL3::SDL3-static ${opendsp} citro3d ctru m)
+target_link_libraries(gta2 PRIVATE bink SDL3::SDL3-static ${opendsp} citro3d ctru m)
 # test_pad.cpp adds scripted buttons, sticks and touches to what SDL and the game read; platform_3ds.cpp shows SDL's
 # message boxes; stats_3ds.cpp times the main thread's sleeps; linear_lock.cpp puts the linear heap's calls under a lock.
 target_link_options(gta2 PRIVATE -Wl,--wrap=hidScanInput,--wrap=hidKeysDown,--wrap=hidKeysUp,--wrap=hidCircleRead,--wrap=irrstCstickRead,--wrap=hidTouchRead,--wrap=SDL_ShowSimpleMessageBox,--wrap=svcSleepThread

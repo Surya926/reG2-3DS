@@ -14,6 +14,13 @@ namespace
 // The surface type of our BinkBufferOpen: RGBA rows.
 const u32 kSurfaceRgba = 0x100;
 
+#if defined(__3DS__)
+// The top screen shows a 640x480 movie at 320x240: the buffer is half size, so the frame is converted at that size.
+const s32 kBufferShift = 1;
+#else
+const s32 kBufferShift = 0;
+#endif
+
 struct Movie
 {
     BINK mHeader; // what the game reads: first, the handle points to it
@@ -95,6 +102,44 @@ void CloseDecoder(Movie* m)
         m->mDecoder = NULL;
     }
 }
+
+#if defined(__3DS__)
+// Half size: each pixel from the mean of a 2x2 block of luma and the block's one chroma sample, with
+// libbink's bink_get_video coefficients.
+bool CopyHalf(bink decoder, u8* dest, s32 destpitch, s32 w, s32 h)
+{
+    const u8* pY = bink_get_plane(decoder, BINK_PLANE_Y);
+    const u8* pU = bink_get_plane(decoder, BINK_PLANE_U);
+    const u8* pV = bink_get_plane(decoder, BINK_PLANE_V);
+    const int ys = bink_get_stride(decoder, BINK_PLANE_Y);
+    const int us = bink_get_stride(decoder, BINK_PLANE_U);
+    const int vs = bink_get_stride(decoder, BINK_PLANE_V);
+    if (!pY || !pU || !pV || !ys || !us || !vs)
+    {
+        return false;
+    }
+    for (s32 y = 0; y < h; y++)
+    {
+        const u8* y0 = pY + (size_t)y * 2 * ys;
+        const u8* y1 = y0 + ys;
+        const u8* u = pU + (size_t)y * us;
+        const u8* v = pV + (size_t)y * vs;
+        u32* out = reinterpret_cast<u32*>(dest + (size_t)y * destpitch);
+        for (s32 x = 0; x < w; x++)
+        {
+            const int c = ((y0[2 * x] + y0[2 * x + 1] + y1[2 * x] + y1[2 * x + 1] + 2) >> 2) - 16;
+            const int d = u[x] - 128;
+            const int e = v[x] - 128;
+            const int r = (298 * c + 409 * e + 128) >> 8;
+            const int g = (298 * c - 100 * d - 208 * e + 128) >> 8;
+            const int b = (298 * c + 516 * d + 128) >> 8;
+            out[x] = (u32)(r < 0 ? 0 : r > 255 ? 255 : r) | (u32)(g < 0 ? 0 : g > 255 ? 255 : g) << 8 |
+                     (u32)(b < 0 ? 0 : b > 255 ? 255 : b) << 16 | 0xFF000000u;
+        }
+    }
+    return true;
+}
+#endif
 } // namespace
 
 BINKDEC BINK* __stdcall BinkOpen(const char* name, s32)
@@ -173,8 +218,20 @@ BINKDEC s32 __stdcall BinkWait(BINK* hbink)
 BINKDEC s32 __stdcall BinkCopyToBuffer(BINK* hbink, void* dest, s32 destpitch, s32 destheight, s32, s32, s32 flags)
 {
     Movie* m = M(hbink);
-    const u8* pRgb = m->mDecoder ? bink_get_video(m->mDecoder) : NULL;
-    if (!pRgb || (u32)(flags & 0xFFFF) != kSurfaceRgba || !sCopyBuffer || dest != sCopyBuffer->mPixels.data())
+    if (!m->mDecoder || (u32)(flags & 0xFFFF) != kSurfaceRgba || !sCopyBuffer || dest != sCopyBuffer->mPixels.data())
+    {
+        return 0;
+    }
+#if defined(__3DS__)
+    // Converted from the decoder's planes at the buffer's half size, without the full size RGB frame.
+    if (!CopyHalf(m->mDecoder, static_cast<u8*>(dest), destpitch, SDL_min(m->mHeader.width >> kBufferShift, sCopyBuffer->mWidth),
+                  SDL_min(m->mHeader.height >> kBufferShift, destheight)))
+    {
+        return 0;
+    }
+#else
+    const u8* pRgb = bink_get_video(m->mDecoder);
+    if (!pRgb)
     {
         return 0;
     }
@@ -192,6 +249,7 @@ BINKDEC s32 __stdcall BinkCopyToBuffer(BINK* hbink, void* dest, s32 destpitch, s
             out[x * 4 + 3] = 0xFF;
         }
     }
+#endif
     sCopyBuffer->mFilled = true;
     return 0;
 }
@@ -212,8 +270,8 @@ BINKDEC void* __stdcall BinkOpenMiles(s32)
 BINKDEC BINKBUFFER* __stdcall BinkBufferOpen(HWND, s32 width, s32 height, s32)
 {
     Buffer* b = new Buffer();
-    b->mWidth = SDL_max(width, 1);
-    b->mHeader.height = SDL_max(height, 1);
+    b->mWidth = SDL_max(width >> kBufferShift, 1);
+    b->mHeader.height = SDL_max(height >> kBufferShift, 1);
     b->mHeader.pitch = b->mWidth * 4;
     b->mHeader.surface_type = kSurfaceRgba;
     b->mPixels.assign((size_t)b->mHeader.pitch * b->mHeader.height, 0);

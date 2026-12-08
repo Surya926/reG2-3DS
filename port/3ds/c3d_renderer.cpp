@@ -2433,6 +2433,58 @@ void C3DRenderer::CompositeSurface(const u16* pPixels, s32 pitchBytes, s32 width
     p->Append(v, 6, p->mSurface, RS_BLEND_ALPHA, 0.0f, p->mLogicalRect, 0);
 }
 
+void C3DRenderer::PresentImage(const u8* pRgba, s32 width, s32 height, s32 drawableW, s32 drawableH)
+{
+    Impl* p = mImpl;
+    if (!p || !pRgba || width <= 0 || height <= 0 || width > kMaxTexSize || height > kMaxTexSize)
+    {
+        return;
+    }
+    Clear(0, 0, 0, 0, 0, 0, 0);
+    // The surface's texture, rewritten in place once the GPU is done with the previous frame (Clear began it).
+    RTexture* pTex = p->mSurface;
+    if (!p->Allocate(pTex, Pow2(width), Pow2(height), GPU_RGBA8, 0, false, false))
+    {
+        return;
+    }
+    mUploads++;
+    pTex->mVersion++;
+    u32* pData = (u32*)pTex->mTex.data;
+    const s32 tilesPerRow = pTex->mTex.width >> 3;
+    for (s32 y = 0; y < height; y++)
+    {
+        const u32* pRow = (const u32*)(pRgba + (size_t)y * width * 4);
+        u32* pTiles = pData + (size_t)(y >> 3) * tilesPerRow * 64;
+        const u32 my = (u32)kMorton[y & 7] << 1;
+        for (s32 x = 0; x < width; x++)
+        {
+            // R, G, B, A bytes to the PICA's RGBA8 word, 0xRRGGBBAA.
+            pTiles[(x >> 3) * 64 + (kMorton[x & 7] | my)] = __builtin_bswap32(pRow[x]);
+        }
+    }
+    C3D_TexFlush(&pTex->mTex);
+    pTex->mScaleU = (f32)width / pTex->mTex.width;
+    pTex->mScaleV = (f32)height / pTex->mTex.height;
+    const f32 scale = fminf((f32)mLogicalW / width, (f32)mLogicalH / height);
+    const f32 x0 = (mLogicalW - width * scale) * 0.5f;
+    const f32 y0 = (mLogicalH - height * scale) * 0.5f;
+    RVertex v[6];
+    memset(v, 0, sizeof(v));
+    const f32 us[6] = {0.0f, 1.0f, 1.0f, 0.0f, 1.0f, 0.0f};
+    const f32 vs[6] = {0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f};
+    for (s32 i = 0; i < 6; i++)
+    {
+        v[i].x = x0 + us[i] * width * scale;
+        v[i].y = y0 + vs[i] * height * scale;
+        v[i].rhw = 1.0f;
+        v[i].rgba = 0xFFFFFFFFu;
+        v[i].u = us[i];
+        v[i].v = vs[i];
+    }
+    p->Append(v, 6, pTex, RS_BLEND_ALPHA, 0.0f, p->mLogicalRect, 0);
+    Present(drawableW, drawableH);
+}
+
 void C3DRenderer::FinishFrame()
 {
     if (mImpl)
