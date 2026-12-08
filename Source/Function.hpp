@@ -340,7 +340,10 @@ void __stdcall LogFuncAddr(u32 codeAddr, s32 mode);
 #endif
 
 // Port: sound channels. With the original's 16, busy scenes drop their quietest sounds; the port's mix is limited.
-#if defined(GTA2_PORT)
+// The 3DS plays each on a DSP voice: its 24 less 2 streams, the movie's sound and the front end's sample.
+#if defined(GTA2_PORT) && defined(__3DS__)
+    #define SOUND_CHANNELS 20
+#elif defined(GTA2_PORT)
     #define SOUND_CHANNELS 32
 #else
     #define SOUND_CHANNELS 16
