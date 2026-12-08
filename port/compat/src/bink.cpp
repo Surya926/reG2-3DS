@@ -21,6 +21,9 @@ const s32 kBufferShift = 1;
 const s32 kBufferShift = 0;
 #endif
 
+// A frame later than this, about one 60 Hz refresh, is skipped: less does not show.
+const Uint64 kLateNs = 17 * SDL_NS_PER_MS;
+
 struct Movie
 {
     BINK mHeader; // what the game reads: first, the handle points to it
@@ -46,6 +49,12 @@ Movie* M(BINK* hbink)
 Buffer* B(BINKBUFFER* hbinkbuffer)
 {
     return reinterpret_cast<Buffer*>(hbinkbuffer);
+}
+
+// When the current frame is due, from the first frame's time.
+Uint64 Due(const Movie* m)
+{
+    return m->mStartNs + (Uint64)(m->mHeader.current_frame - 1) * m->mFrameNs;
 }
 
 // The movie the sound comes from: one plays while the next opens.
@@ -201,7 +210,7 @@ BINKDEC s32 __stdcall BinkWait(BINK* hbink)
         m->mStartNs = now;
         return 0;
     }
-    const Uint64 due = m->mStartNs + (Uint64)(m->mHeader.current_frame - 1) * m->mFrameNs;
+    const Uint64 due = Due(m);
     if (now >= due)
     {
         return 0;
@@ -219,6 +228,12 @@ BINKDEC s32 __stdcall BinkCopyToBuffer(BINK* hbink, void* dest, s32 destpitch, s
 {
     Movie* m = M(hbink);
     if (!m->mDecoder || (u32)(flags & 0xFFFF) != kSurfaceRgba || !sCopyBuffer || dest != sCopyBuffer->mPixels.data())
+    {
+        return 0;
+    }
+    // A frame already behind its time is decoded only (the next one needs it), not shown: the decoder
+    // catches up instead of every later frame being as late.
+    if (SDL_GetTicksNS() > Due(m) + kLateNs)
     {
         return 0;
     }
