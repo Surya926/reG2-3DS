@@ -20,6 +20,8 @@ bool HidesArrows();
 // Each logic step after the game's arrows: the places explored, the waypoint reached, the pins, and the arrow by the
 // player toward the MAP's waypoint, shown with the game's arrows (MINIMAP ONLY off, or without the minimap).
 void Update();
+// The places explored round the player, as Update marks them (the 3DS's minimap calls this alone).
+void MarkExplored();
 void DrawWaypointArrow();
 Hud_Arrow* WaypointArrow();
 

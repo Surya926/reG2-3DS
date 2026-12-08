@@ -10,10 +10,7 @@
 #include "../port/src/frame_loop.hpp"
 #include "../port/src/twin_stick.hpp"
 #include "../port/src/hud_screen.hpp"
-#if !defined(__3DS__)
-// The 3DS draws its minimap on the bottom screen (port/3ds/minimap*), not on the HUD.
 #include "../port/src/minimap.hpp"
-#endif
 // The groups a HUD screen of its own (the 3DS's bottom one) shows, and their draws, left out of frames that do not
 // redraw that screen.
 #define HUD_GROUP(group) PortHudScreen::SetGroup(PortHudScreen::group)
@@ -3599,6 +3596,9 @@ void Hud::UpdateHUD()
     // Port: the MINIMAP's and the MAP's places explored, pins and waypoint arrow, moved as the game's arrows are
     // (the 3DS's bottom-screen minimap keeps its own).
     PortMinimap::Update();
+#elif defined(GTA2_PORT)
+    // Port: the places explored, for the 3DS's bottom-screen minimap and the saves.
+    PortMinimap::MarkExplored();
 #endif
     mGangRespectBars.UpdateGangRespectBars();
     mMessage.DecrementTimeToShow();
