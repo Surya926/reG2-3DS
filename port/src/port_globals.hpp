@@ -71,6 +71,11 @@ inline unsigned int PortPointeeSizeOf(T* const*) // a pointer: the size of what 
     return PortPointeeSizeImpl<T>(std::integral_constant<bool, PortIsComplete<T>::value && !PortIsHandle<T>::value>());
 }
 
+#if defined(GTA2_NET_PLAY)
 #define PORT_GLOBAL_AS(id, var, addr) \
     static const PortGlobal portGlobal_##id(&var, addr, sizeof(var), #var, PortPointeeSizeOf(&var))
+#else
+// Without the network game nothing reads the registry: a function's static then costs no guarded check at each call.
+#define PORT_GLOBAL_AS(id, var, addr) static const int portGlobal_##id = 0
+#endif
 #define PORT_GLOBAL(name, addr) PORT_GLOBAL_AS(name, name, addr)
