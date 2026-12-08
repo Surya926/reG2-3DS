@@ -5,6 +5,7 @@
 #include "SoundObject.hpp"
 #include "gbh_graphics.hpp"
 #include "menu.hpp"
+#include "platform.hpp"
 #include "png.hpp"
 #include "prompts.hpp"
 #include "registry.hpp"
@@ -317,11 +318,12 @@ void DrawTexts()
     }
 
     Text(Translate(L"YOU CAN CHANGE THIS AND MUCH MORE IN OPTIONS"), sWidth / 2, 429, gFrontendFont7, scale, 0, box * 0.96f);
-    // The keys' or the pad's pictures: Left and Right (LB and RB) for STYLE, then Enter (A) for SELECT, centred.
+    // The keys' or the pad's pictures: Left and Right (LB and RB) for STYLE, then Enter (the menus' select button) for
+    // SELECT, centred.
     const bool pad = PortMenu::PadMode();
     const PortPrompts::Glyph glyphs[2][2] = {
         {pad ? PortPrompts::kPadLeftShoulder : PortPrompts::kKeyLeft, pad ? PortPrompts::kPadRightShoulder : PortPrompts::kKeyRight},
-        {pad ? PortPrompts::kPadSouth : PortPrompts::kKeyEnter, PortPrompts::kNoGlyph}};
+        {pad ? static_cast<PortPrompts::Glyph>(PortPlatform::MenuSelectButton()) : PortPrompts::kKeyEnter, PortPrompts::kNoGlyph}};
     const wchar_t* const labels[2] = {Translate(L"STYLE"), Translate(L"SELECT")};
     const f32 size = PortPrompts::Size(12 * Scale());
     const f32 between = 2 * Scale();

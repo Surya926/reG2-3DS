@@ -2299,6 +2299,18 @@ void C3DRenderer::Shutdown()
     mImpl = 0;
 }
 
+s32 C3DRenderer::TargetWidth() const
+{
+    const f32 scale = fminf((f32)kScreenW / mLogicalW, (f32)kScreenH / mLogicalH);
+    return (s32)(mLogicalW * scale + 0.5f);
+}
+
+s32 C3DRenderer::TargetHeight() const
+{
+    const f32 scale = fminf((f32)kScreenW / mLogicalW, (f32)kScreenH / mLogicalH);
+    return (s32)(mLogicalH * scale + 0.5f);
+}
+
 void C3DRenderer::SetLogicalSize(s32 width, s32 height)
 {
     if (width <= 0 || height <= 0)

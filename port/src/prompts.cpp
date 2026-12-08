@@ -19,8 +19,14 @@ namespace
 // One row of 16 pixel cells, by port/resources/prompts_atlas.py: each pad's A, B, X and Y (or their symbols),
 // shoulders, Back, Start and triggers, the sticks, the d-pad's left, then Enter (two cells), Escape, Delete, Left, Right,
 // Backspace (two cells), the letters and Discord's logo.
+// The 3DS's copy has the console's buttons in the Xbox cells, by position, then START and SELECT, two cells wide
+// each (port/resources/prompts_3ds_atlas.py).
 const unsigned char kColourPng[] = {
+#if defined(__3DS__)
+#embed "../resources/prompts_3ds.png"
+#else
 #embed "../resources/prompts_colour.png"
+#endif
 };
 
 enum Cell
@@ -33,6 +39,8 @@ enum Cell
     kBackspaceCell = 28,
     kLetterCells = 29,
     kDiscordCell = 55,
+    kConsoleStartCell = 56,
+    kConsoleSelectCell = 57,
 };
 // After the welcome screen's.
 const s32 kSlot = 3;
@@ -57,12 +65,12 @@ bool Load()
 
 bool Wide(s32 cell)
 {
-    return cell == kEnterCell || cell == kBackspaceCell;
+    return cell == kEnterCell || cell == kBackspaceCell || cell >= kConsoleStartCell;
 }
 
 s32 CellX(s32 cell)
 {
-    return cell * 16 + (cell > kEnterCell ? 16 : 0) + (cell > kBackspaceCell ? 16 : 0);
+    return cell * 16 + (cell > kEnterCell ? 16 : 0) + (cell > kBackspaceCell ? 16 : 0) + (cell > kConsoleStartCell ? 16 : 0);
 }
 
 s32 PadCells(SDL_Gamepad* pPad)
@@ -103,10 +111,19 @@ s32 CellOf(Glyph glyph)
     {
         return kStickCells + glyph - kPadLeftStick;
     }
+#if defined(__3DS__)
+    if (glyph == kPadBack || glyph == kPadStart)
+    {
+        return glyph == kPadStart ? kConsoleStartCell : kConsoleSelectCell;
+    }
+#endif
     if (glyph > kPadNorth)
     {
         return cells + (glyph > kPadStart ? glyph - 2 : glyph);
     }
+#if defined(__3DS__)
+    return cells + glyph;
+#else
     // The label printed on the button there: a Nintendo pad has B at the bottom and A on the right.
     static const SDL_GamepadButton kFaces[4] = {SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST,
                                                 SDL_GAMEPAD_BUTTON_NORTH};
@@ -127,6 +144,7 @@ s32 CellOf(Glyph glyph)
         default:
             return cells + glyph;
     }
+#endif
 }
 #endif
 } // namespace

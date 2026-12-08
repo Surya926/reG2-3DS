@@ -32,8 +32,9 @@ class C3DRenderer : public IRenderer
     void SetSmoothMagnify(bool) {}
     s32 LogicalWidth() const { return mLogicalW; }
     s32 LogicalHeight() const { return mLogicalH; }
-    s32 TargetWidth() const { return mLogicalW; }
-    s32 TargetHeight() const { return mLogicalH; }
+    // The logical frame's size in the top screen's pixels, as it is fitted there.
+    s32 TargetWidth() const;
+    s32 TargetHeight() const;
 
     void Clear(u8 r, u8 g, u8 b, s32 left, s32 top, s32 right, s32 bottom);
     // The game's 16-bit CPU surface (RGB565); pixels equal to key are left out.
