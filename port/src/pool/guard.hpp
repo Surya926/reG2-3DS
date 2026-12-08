@@ -17,6 +17,13 @@ struct Info
 };
 
 Info* Register(const char* prettyFunction, int cap); // from a template's __PRETTY_FUNCTION__ ("PoolType = X")
+// GTA2_POOL_LIMIT given (1), not (0), not read yet (-1). Without it a room check skips the pool's Info, a guarded static
+extern int gLimits;
+int ReadLimits();
+inline bool Unlimited()
+{
+    return gLimits == 0 || (gLimits < 0 && !ReadLimits());
+}
 void Refused(Info* info, int used); // the pool had no room: full, or short of a reserve the creation leaves
 void Skipped(const char* what); // the caller skipped <what> after its pool refused; logs at most once a minute per pool
 

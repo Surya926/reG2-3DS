@@ -25,6 +25,10 @@
     }                                                                                                   \
     bool PortRoom(s32 n = 1)                                                                            \
     {                                                                                                   \
+        if (n <= 1 && head && PortPool::Unlimited())                                                    \
+        {                                                                                               \
+            return true;                                                                                \
+        }                                                                                               \
         PortPool::Info* info = PortInfo();                                                              \
         const s32 need = n + (info->limit ? PoolSize - info->limit : 0);                                \
         if (head && (need <= 1 || PortFree(need) >= need))                                              \

@@ -33,6 +33,14 @@ int LimitFor(const char* name)
 } // namespace
 
 int PortPool::gEssential;
+int PortPool::gLimits = -1;
+
+int PortPool::ReadLimits()
+{
+    const char* env = getenv("GTA2_POOL_LIMIT");
+    gLimits = env && *env ? 1 : 0;
+    return gLimits;
+}
 
 PortPool::Info* PortPool::Register(const char* prettyFunction, int cap)
 {
