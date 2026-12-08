@@ -85,7 +85,6 @@ pad) and CLASSIC D-PAD.
 
 ## Not there yet
 
-- intro movies (no Bink decoder on the 3DS)
 - multiplayer
 - testing on a real New 3DS
 
