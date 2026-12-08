@@ -725,7 +725,8 @@ struct C3DRenderer::Impl : HudTheme::Sink
     void WriteEyeShot();
 
     ScreenRect ToScreen(f32 left, f32 top, f32 right, f32 bottom) const;
-    void BeginFrame();
+    // waitRefresh false: the frame is not held to the screens' next refresh (a movie frame, paced by BinkWait).
+    void BeginFrame(bool waitRefresh = true);
     void BeginStereo();
     void WriteEye(f32 shift);
     void EndStereoTop();
@@ -1353,7 +1354,7 @@ ScreenRect C3DRenderer::Impl::ToScreen(f32 left, f32 top, f32 right, f32 bottom)
     return r;
 }
 
-void C3DRenderer::Impl::BeginFrame()
+void C3DRenderer::Impl::BeginFrame(bool waitRefresh)
 {
     if (mInFrame)
     {
@@ -1363,7 +1364,7 @@ void C3DRenderer::Impl::BeginFrame()
     // GTA2_UNCAPPED (frame_loop.cpp): without waiting for the screens' refresh, frames the screens never show.
     static const bool sUncapped = getenv("GTA2_UNCAPPED") != NULL;
     // C3D_FRAME_SYNCDRAW's two waits apart: the screens' next refresh, then the GPU.
-    if (!sUncapped)
+    if (!sUncapped && waitRefresh)
     {
         C3DContextFrameSync();
     }
@@ -2440,8 +2441,10 @@ void C3DRenderer::PresentImage(const u8* pRgba, s32 width, s32 height, s32 drawa
     {
         return;
     }
+    // The movie's frame is due now: the next refresh shows it, waiting for the one before would only make it late.
+    p->BeginFrame(false);
     Clear(0, 0, 0, 0, 0, 0, 0);
-    // The surface's texture, rewritten in place once the GPU is done with the previous frame (Clear began it).
+    // The surface's texture, rewritten in place once the GPU is done with the previous frame (BeginFrame waited for it).
     RTexture* pTex = p->mSurface;
     if (!p->Allocate(pTex, Pow2(width), Pow2(height), GPU_RGBA8, 0, false, false))
     {
