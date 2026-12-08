@@ -2078,7 +2078,7 @@ void C3DRenderer::Impl::Draw(RTexture* pTex, u32 state, const ScreenRect& scisso
     C3D_Tex* pTex3 = &pBind->mTex;
     const GPU_TEXTURE_FILTER_PARAM filter = (state & RS_FILTER_LINEAR) ? GPU_LINEAR : GPU_NEAREST;
     C3D_TexSetFilter(pTex3, filter, filter);
-    C3D_TexSetFilterMipmap(pTex3, GPU_LINEAR);
+    C3D_TexSetFilterMipmap(pTex3, filter);
     pTex3->maxLevel = (state & kStateNoMip) ? 0 : pBind->mLevels;
     const bool rebind = mBoundTex != pTex3 || mBoundParam != pTex3->param || mBoundLod != pTex3->lodParam;
     if (rebind)
@@ -2757,7 +2757,13 @@ void C3DRenderer::Impl::DrawGame(const RVertex* pVerts, s32 count, RTexture* pTe
     // corners of its 1:1 quads, where bilinear filtering averages the 4 texels.
     const bool exact = (state & RS_PIXEL_EXACT) || !pRule;
     // There, a 1:1 quad samples its first level: on the texel corners, that is the exact average.
-    const u32 noMip = !pRule && pTex && pTex->mLevels && OneToOne(pVerts, count, pTex) ? kStateNoMip : 0;
+    const bool oneToOne = !pRule && pTex && (pTex->mLevels || mOwner->Options().mTextureFilter == 3) && OneToOne(pVerts, count, pTex);
+    const u32 noMip = oneToOne && pTex->mLevels ? kStateNoMip : 0;
+    // PIXELATED samples the world nearest; 1:1 quads keep the average of their texels at half size.
+    if (!pRule && !oneToOne && mOwner->Options().mTextureFilter == 3)
+    {
+        state = (state & ~RS_FILTER_LINEAR) | C3DRenderer::kStateNearest;
+    }
     Append(pVerts, count, pTex, (state & kBatchStateMask) | noMip, exact ? 0.0f : kPixelOffset, pRule ? pRule->slot : mClip, pRule, fan);
 }
 
@@ -2980,12 +2986,14 @@ bool C3DRenderer::DrawMeshes(const MeshDraw* pDraws, s32 count, bool lit)
     // Each pass's draws by state (their order within a pass does not show), in their order within one. The first of a
     // state goes through citro3d; the others write what changes (texture, chunk) and C3D_DrawArrays' commands, as
     // Impl::Draw does.
+    const bool pixelated = mOptions.mTextureFilter == 3;
+    const GPU_TEXTURE_FILTER_PARAM filter = pixelated ? GPU_NEAREST : GPU_LINEAR;
     sMeshStates.resize((size_t)count);
     for (s32 i = 0; i < count; i++)
     {
         const MeshDraw& d = pDraws[i];
         RTexture* pTex = d.pTex && d.pTex->mValid ? d.pTex : 0;
-        u32 state = (d.blend ? RS_BLEND_ALPHA : 0) | RS_FILTER_LINEAR | (pTex ? 0 : RS_NO_TEXTURE);
+        u32 state = (d.blend ? RS_BLEND_ALPHA : 0) | (pixelated ? 0 : RS_FILTER_LINEAR) | (pTex ? 0 : RS_NO_TEXTURE);
         state |= pTex && pTex->mPremultiplied ? kStatePremultiplied : 0;
         sMeshStates[i] = state | (d.noMip ? kStateNoMip : 0);
     }
@@ -3011,8 +3019,8 @@ bool C3DRenderer::DrawMeshes(const MeshDraw* pDraws, s32 count, bool lit)
                 pBind->mUsedFrame = p->mFrame;
             }
             C3D_Tex* pTex3 = &pBind->mTex;
-            C3D_TexSetFilter(pTex3, GPU_LINEAR, GPU_LINEAR);
-            C3D_TexSetFilterMipmap(pTex3, GPU_LINEAR);
+            C3D_TexSetFilter(pTex3, filter, filter);
+            C3D_TexSetFilterMipmap(pTex3, filter);
             pTex3->maxLevel = d.noMip ? 0 : pBind->mLevels;
             // render.v.pica's clip position (x, y, -0.5, 1) / rhw of the logical pixel, as affine in the local (x, y).
             // The first two rows are the layer's, the same for all its draws.
