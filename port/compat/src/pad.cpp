@@ -366,34 +366,30 @@ bool StickArrow(int control)
 bool ConsoleDown(int control, bool car, int twin, bool roofGun, bool dpad)
 {
     const Sint16 x = Axis(SDL_GAMEPAD_AXIS_LEFTX);
-    const bool r = Button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
-    const bool l = Button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
     switch (control)
     {
-        case 0:
-            return (car && r) || (twin == 0 && (dpad ? !car && Button(SDL_GAMEPAD_BUTTON_DPAD_UP) : StickArrow(0)));
-        case 1:
-            return (car && l) || (twin == 0 && (dpad ? !car && Button(SDL_GAMEPAD_BUTTON_DPAD_DOWN) : StickArrow(1)));
-        case 2:
-            return dpad ? Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) : (car ? x < -kStickDeadZone : StickArrow(2));
-        case 3:
-            return dpad ? Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) : (car ? x > kStickDeadZone : StickArrow(3));
-        case 4:
-            return (car ? Button(SDL_GAMEPAD_BUTTON_DPAD_DOWN) : r && !sAccelHeld) || CodeDown(11);
-        case 5:
-            return Button(SDL_GAMEPAD_BUTTON_EAST);
-        case 6:
+        case 0: // Forward
             return Button(SDL_GAMEPAD_BUTTON_SOUTH);
-        case 7:
-        case 8:
-            // In CLASSIC D-PAD, L on foot gives the next weapon too, the index finger's quick change.
-            return Button(control == 7 ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_NORTH) || (dpad && control == 8 && !car && l);
-        case 9:
-        case 10:
-            return !roofGun && (dpad ? StickArrow(control == 9 ? 2 : 3)
-                                     : Button(control == 9 ? SDL_GAMEPAD_BUTTON_DPAD_LEFT : SDL_GAMEPAD_BUTTON_DPAD_RIGHT));
+        case 1: // Backward
+            return Button(SDL_GAMEPAD_BUTTON_WEST);
+        case 2: // Left
+            return (!roofGun && Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT)) || x < -kStickDeadZone;
+        case 3: // Right
+            return (!roofGun && Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) || x > kStickDeadZone;
+        case 4: // Attack
+            return Button(SDL_GAMEPAD_BUTTON_EAST);
+        case 5: // Enter/Exit
+            return Button(SDL_GAMEPAD_BUTTON_NORTH);
+        case 6: // Handbrake/Jump
+            return Button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+        case 7: // Previous Weapon
+            return Button(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+        case 8: // Next Weapon
+            return Button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+        case 9: // Special
+            return Button(SDL_GAMEPAD_BUTTON_BACK);
         default:
-            return dpad && !car ? StickArrow(0) : Button(SDL_GAMEPAD_BUTTON_DPAD_UP);
+            return false;
     }
 }
 } // namespace
@@ -834,7 +830,7 @@ void port_UpdatePad()
     const bool start = Button(SDL_GAMEPAD_BUTTON_START);
     const bool a = Button(kButtons[PortPlatform::MenuSelectButton()]);
     const bool b = Button(kButtons[PortPlatform::MenuBackButton()]);
-    const bool select = Button(SDL_GAMEPAD_BUTTON_BACK);
+    const bool select = Button(SDL_GAMEPAD_BUTTON_DPAD_UP);
     static bool sPrevStart;
     static bool sPrevA;
     static bool sPrevB;
@@ -880,7 +876,7 @@ void port_UpdatePad()
     const bool anyKey = memchr(sKeyDown, true, sizeof(sKeyDown)) != NULL;
     const auto key = [anyKey](int control) { return (anyKey && sKeyDown[KeyFor(control)]) || AltDown(control); };
     const Sint16 x = Axis(SDL_GAMEPAD_AXIS_LEFTX);
-    const bool steerFull = dpad || key(2) || key(3) || (!console && (Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) || Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)));
+    const bool steerFull = Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) || Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || key(2) || key(3);
     const float steer = CarAnalog(steerFull, x < 0 ? static_cast<Sint16>(-(x + 1)) : x, kStickDeadZone);
     // The console's R and L are buttons: all the way.
     sCarForward = CarAnalog(console || !car || key(0) || Button(SDL_GAMEPAD_BUTTON_DPAD_UP), Axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER), kTriggerDeadZone);
@@ -894,7 +890,7 @@ void port_UpdatePad()
     {
         // TWIN STICK on foot: the stick, d-pad and movement second keys move (port_TwinStickInput), RT attacks.
         const int code = port_GetPadBinding(i);
-        const bool move = twin == 1 && i < 4;
+        const bool move = !console && twin == 1 && i < 4;
         const bool pad = (car ? CarPadDown(i, code, l3Free) : CodeDown(code) && !(twin == 1 && (code == 11 || (code == 10 && lt)))) &&
             !(rbFires && code == 5);
         const bool down = !move &&
