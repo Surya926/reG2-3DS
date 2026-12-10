@@ -373,9 +373,9 @@ bool ConsoleDown(int control, bool car, int twin, bool roofGun, bool dpad)
         case 1: // Backward
             return Button(SDL_GAMEPAD_BUTTON_WEST);
         case 2: // Left
-            return (!roofGun && Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT)) || x < -kStickDeadZone;
+            return Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) || x < -kStickDeadZone;
         case 3: // Right
-            return (!roofGun && Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) || x > kStickDeadZone;
+            return Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || x > kStickDeadZone;
         case 4: // Attack
             return Button(SDL_GAMEPAD_BUTTON_EAST);
         case 5: // Enter/Exit
@@ -412,12 +412,14 @@ bool port_HoldFacing()
 
 int port_TurretInput()
 {
-    if (!Console() || !port_DrivingRoofGun())
+    if (!Console() || !port_DrivingRoofGun() || !Button(SDL_GAMEPAD_BUTTON_EAST))
     {
         return 0;
     }
-    return port_DpadControls() ? StickArrow(2) - StickArrow(3)
-                               : Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) - Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    const Sint16 x = Axis(SDL_GAMEPAD_AXIS_LEFTX);
+    const bool left = Button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) || x < -kStickDeadZone;
+    const bool right = Button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || x > kStickDeadZone;
+    return left - right;
 }
 
 void port_PadVehicleInput(float* pForward, float* pBackward, float* pSteer)
