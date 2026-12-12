@@ -1866,7 +1866,7 @@ inline bool Ped::IsPedAThreat_Inline_465D00(Ped* pTargetPed)
                 return true;
             }
 
-            if (pMyGang->mHasHighRespect)
+            if (pMyGang->mHasHighRespect && gPolice_7B8->mMaxWantedLevel > cop_level_enum::none_0)
             {
                 switch (pTargetPed->mOccupation)
                 {
