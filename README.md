@@ -68,19 +68,22 @@ there, so there is no CLASSIC or ENHANCED style to choose.
 ## Controls
 
 Three styles in OPTIONS > CONTROLS: MODERN (default), CLASSIC (the original's tank controls on the circle
-pad) and CLASSIC D-PAD.
+pad, I prefer this) and CLASSIC D-PAD.
 
 | Button | On foot | In a vehicle |
 |---|---|---|
-| Circle pad | walk | steer |
-| R | attack | accelerate |
-| L | keep facing | brake, reverse |
-| B | jump | handbrake |
-| A | get in | get out |
-| Y, X | previous, next weapon | previous, next weapon |
-| D-pad | specials | specials; left and right turn the turret of the fire truck, tank or gun jeep |
-| START | pause | pause |
-| SELECT | back in menus | next radio station |
+| B | Walk Forward | Accelerate |
+| Y | Walk Backward | Brake/Reverse |
+| A | Attack/Fire Weapon | Attack/Fire Weapon |
+| X | Enter Vehicle | Exit Vehicle |
+| L | Next Weapon | Next Weapon |
+| R | Jump | Handbrake |
+| D-Pad Left, Circle Pad Left | Turn Left | Steer Left |
+| D-Pad Right, Circle Pad Right | Turn Right | Steer Right |
+| D-Pad Up | - | Cycle Radio Station |
+| D-Pad Down | Previous Weapon | Previous Weapon |
+| START | Pause Menu | Pause Menu |
+| SELECT | Burp | Horn |
 | C-stick, ZR (New 3DS) | aim, attack | turn the turret, attack |
 
 ## Not there yet
