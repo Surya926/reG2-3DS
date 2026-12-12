@@ -248,7 +248,7 @@ s32 Gang::GetCurrentWeapon() const
     }
     else if (mRespect[0] <= -100 || mRespect[0] >= 100)
     {
-        return mHateWeapon;
+        return (gRng.get_int(4) == 0) ? mHateWeapon : mAngryWeapon;
     }
     else if ((mRespect[0] >= 60 && mRespect[0] <= 99) || (mRespect[0] >= -99 && mRespect[0] <= -60))
     {
