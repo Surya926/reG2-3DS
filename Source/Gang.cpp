@@ -4,6 +4,7 @@
 #include "error.hpp"
 #include "map_0x370.hpp"
 #include "TextTable.hpp"
+#include "rng.hpp"
 #include <string.h>
 
 DEFINE_GLOBAL(GangPool*, gGangPool_CA8, 0x67E274);
